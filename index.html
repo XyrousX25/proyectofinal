@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Listado de Posts</title>
+    <h2>Diego Hernandez de Anda</h2>
+    <style>
+        /* Estilos  */
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background-color: #797474;
+            color: #141414;
+        }
+
+        h1, h2, h3 {
+            color: #2c3e50;
+        }
+
+        /* cont principal */
+        .contenedor {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 0 10px rgba(0,0,0,0.1);
+        }
+
+        /*  lista */
+        .post-item {
+            padding: 15px;
+            border-bottom: 1px solid #5c5959;
+            cursor: pointer;
+        }
+
+        .post-item:hover {
+            background-color: #e8f4ff;
+        }
+
+        .post-id {
+            font-weight: bold;
+            color: #007bff;
+            margin-right: 10px;
+        }
+
+        
+        .botones {
+            margin-top: 20px;
+            text-align: center;
+        }
+
+        button {
+            padding: 10px 20px;
+            background-color: #007bff;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+
+        button:disabled {
+            background-color: #ccc;
+            cursor: not-allowed;
+        }
+
+        button:hover:not(:disabled) {
+            background-color: #0056b3;
+        }
+
+        
+        .detalle-caja {
+            padding: 10px;
+        }
+
+        .comentario {
+            background-color: #f9f9f9;
+            padding: 10px;
+            margin-bottom: 10px;
+            border-left: 4px solid #007bff;
+        }
+
+        .email-usuario {
+            font-size: 0.9em;
+            color: #555;
+            font-weight: bold;
+        }
+
+        .btn-volver {
+            background-color: #6c757d;
+            margin-bottom: 20px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="contenedor" id="app">
+        <h1>Cargando sistema...</h1>
+    </div>
+
+    <script>
+        // variables g
+        
+        let todosLosPosts = [];
+        
+        let paginaActual = 1;
+        
+        const elementosPorPagina = 10;
+
+        //  pag
+        
+        window.onload = function() {
+            obtenerDatos();
+        };
+
+        // api
+        async function obtenerDatos() {
+            try {
+                
+                let respuesta = await fetch('https://jsonplaceholder.typicode.com/posts');
+                todosLosPosts = await respuesta.json();
+                
+                
+                mostrarListado();
+            } catch (error) {
+                console.error("Algo salio mal:", error);
+                document.getElementById('app').innerHTML = "<h3>Error al cargar los datos. Verifique su internet.</h3>";
+            }
+        }
+
+        
+        function mostrarListado() {
+            const contenedor = document.getElementById('app');
+            
+            
+            
+            let inicio = (paginaActual - 1) * elementosPorPagina;
+            let fin = inicio + elementosPorPagina;
+            let postsDeEstaPagina = todosLosPosts.slice(inicio, fin);
+
+            
+            let html = `<h1>Listado de Posts</h1>`;
+            html += `<p>Pagina ${paginaActual}</p>`;
+
+            
+            postsDeEstaPagina.forEach(post => {
+                // verDetalle con el ID
+                html += `
+                    <div class="post-item" onclick="verDetalle(${post.id})">
+                        <span class="post-id">#${post.id}</span>
+                        <span class="post-titulo">${post.title}</span>
+                    </div>
+                `;
+            });
+
+            
+            html += `
+                <div class="botones">
+                    <button onclick="cambiarPagina(-1)" ${paginaActual === 1 ? 'disabled' : ''}>Anterior</button>
+                    <button onclick="cambiarPagina(1)" ${fin >= todosLosPosts.length ? 'disabled' : ''}>Siguiente</button>
+                </div>
+            `;
+
+            contenedor.innerHTML = html;
+        }
+
+        
+        function cambiarPagina(direccion) {
+            paginaActual = paginaActual + direccion;
+            mostrarListado();
+        }
+
+        
+        async function verDetalle(id) {
+            const contenedor = document.getElementById('app');
+            contenedor.innerHTML = "<h3>cargando</h3>";
+
+            try {
+                
+                let respPost = await fetch(`https://jsonplaceholder.typicode.com/posts/${id}`);
+                let post = await respPost.json();
+
+            
+                let respComentarios = await fetch(`https://jsonplaceholder.typicode.com/posts/${id}/comments`);
+                let comentarios = await respComentarios.json();
+
+            
+                let html = `
+                    <button class="btn-volver" onclick="mostrarListado()">Regresar al listado</button>
+                    
+                    <div class="detalle-caja">
+                        <h2>${post.title}</h2>
+                        <p><strong>ID del Post:</strong> ${post.id}</p>
+                        <p>${post.body}</p>
+                        <hr>
+                        <h3>Comentarios:</h3>
+                `;
+
+                
+                comentarios.forEach(comentario => {
+                    html += `
+                        <div class="comentario">
+                            <div class="email-usuario">${comentario.email} dice:</div>
+                            <p>${comentario.body}</p>
+                        </div>
+                    `;
+                });
+
+                html += `</div>`; 
+
+                contenedor.innerHTML = html;
+
+            } catch (error) {
+                console.error(error);
+                contenedor.innerHTML = "<p>Error al cargar el detalle.</p><button onclick='mostrarListado()'>Volver</button>";
+            }
+        }
+    </script>
+</body>
+</html>
